@@ -60,7 +60,11 @@ export class HomeFeedAPI implements FeedAPI {
   async peekLatest({
     source,
   }: {source?: FeedSource} = {}): Promise<app.bsky.feed.defs.FeedViewPost> {
-    if (source === 'discover') {
+    /*
+     * e2e disables the Discover fallback entirely, so keep polling Following:
+     * the mock Discover feed doesn't know about posts seeded mid-test.
+     */
+    if (source === 'discover' && process.env.EXPO_PUBLIC_ENV !== 'e2e') {
       return this.discover.peekLatest()
     }
     return this.following.peekLatest()
@@ -96,7 +100,7 @@ export class HomeFeedAPI implements FeedAPI {
      * starts with Following's posts, so it starts where they do.
      */
     const feed = [...res.feed, FALLBACK_MARKER_POST]
-    if (__DEV__) {
+    if (__DEV__ || process.env.EXPO_PUBLIC_ENV === 'e2e') {
       return {startCursor: res.startCursor, feed, source: 'discover'}
     }
     const discover = await this.discover.fetch({cursor: '', limit})

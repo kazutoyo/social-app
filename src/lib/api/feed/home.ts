@@ -69,7 +69,11 @@ export class HomeFeedAPI implements FeedAPI {
   }
 
   async peekLatest(): Promise<app.bsky.feed.defs.FeedViewPost> {
-    if (this.usingDiscover) {
+    /*
+     * e2e disables the Discover fallback entirely, so keep polling Following:
+     * the mock Discover feed doesn't know about posts seeded mid-test.
+     */
+    if (this.usingDiscover && process.env.EXPO_PUBLIC_ENV !== 'e2e') {
       return this.discover.peekLatest()
     }
     return this.following.peekLatest()
@@ -100,7 +104,11 @@ export class HomeFeedAPI implements FeedAPI {
       }
     }
 
-    if (this.usingDiscover && !__DEV__) {
+    if (
+      this.usingDiscover &&
+      !__DEV__ &&
+      process.env.EXPO_PUBLIC_ENV !== 'e2e'
+    ) {
       const res = await this.discover.fetch({cursor, limit})
       returnCursor = res.cursor
       posts = posts.concat(res.feed)

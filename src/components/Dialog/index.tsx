@@ -403,6 +403,14 @@ export function ScrollableInner({
   } = useDialogContext()
   const isAtMaxSnapPoint =
     nativeSnapPoint === BottomSheetSnapPoint.Full || isNativePopover
+  /*
+   * 'automatic' is not an option here: inside the bottom sheet, RN's
+   * safe-area padding for scroll content never converges - padding changes
+   * the measured content height, which resizes the sheet, which changes the
+   * safe area, looping forever at 100% CPU (the sheet is unusable while
+   * looking fine). Padding is applied manually instead.
+   */
+  const insetBehavior = contentInsetAdjustmentBehavior ?? 'never'
   const insets = useSafeAreaInsets()
   const [keyboardHeight, setKeyboardHeight] = useState(() =>
     IS_ANDROID ? (Keyboard.metrics()?.height ?? 0) : 0,
@@ -435,7 +443,7 @@ export function ScrollableInner({
           IS_LIQUID_GLASS ? a.px_2xl : a.px_xl,
           platform({
             ios:
-              contentInsetAdjustmentBehavior === 'never'
+              insetBehavior === 'never'
                 ? {paddingBottom: tokens.space._2xl + insets.bottom}
                 : a.pb_2xl,
             android: {
@@ -452,10 +460,7 @@ export function ScrollableInner({
           },
         ])}
         showsVerticalScrollIndicator={IS_ANDROID ? false : undefined}
-        contentInsetAdjustmentBehavior={
-          contentInsetAdjustmentBehavior ??
-          (isAtMaxSnapPoint ? 'automatic' : 'never')
-        }
+        contentInsetAdjustmentBehavior={insetBehavior}
         automaticallyAdjustKeyboardInsets={isAtMaxSnapPoint}
         {...props}
         bounces={isAtMaxSnapPoint}
@@ -517,9 +522,8 @@ export const InnerFlatList = forwardRef<
       onMomentumEnd={onScroll}>
       <List
         keyboardShouldPersistTaps="handled"
-        contentInsetAdjustmentBehavior={
-          isAtMaxSnapPoint ? 'automatic' : 'never'
-        }
+        // never 'automatic', see ScrollableInner
+        contentInsetAdjustmentBehavior="never"
         automaticallyAdjustKeyboardInsets={isAtMaxSnapPoint}
         scrollIndicatorInsets={{top: headerOffset}}
         bounces={isAtMaxSnapPoint}
@@ -529,6 +533,11 @@ export const InnerFlatList = forwardRef<
         style={[a.h_full, style]}
         contentContainerStyle={[
           {paddingTop: headerOffset},
+          ios({
+            // matches ScrollableInner: 'never' means no native insetting,
+            // so keep the last row clear of the home indicator manually
+            paddingBottom: tokens.space._2xl + insets.bottom,
+          }),
           android({
             paddingBottom: insets.top + insets.bottom + tokens.space.xl,
           }),

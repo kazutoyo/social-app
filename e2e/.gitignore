@@ -1,0 +1,11 @@
+/.e2e/
+/.bench-*
+/.debug-*
+/.handoff-*
+/.video-*
+/bluesky-petasos-vs-simulator.mp4
+/bluesky-petasos-vs-simulator.gif
+/.ab-*/
+/.ab-results.jsonl
+/*-setup.jsonl
+/node_modules/
