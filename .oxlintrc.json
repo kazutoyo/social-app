@@ -66,6 +66,8 @@
     "src/lexicons/**",
     "*.e2e.ts",
     "*.e2e.tsx",
+    "petasos/**",
+    "e2e/**",
     "eslint.config.mjs",
     ".jscodeshift/**"
   ],

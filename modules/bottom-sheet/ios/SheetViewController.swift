@@ -266,7 +266,38 @@ class SheetViewController: UIViewController,
     }
   }
 
+  // Inputs the detent configuration depends on, as of the last applied update.
+  private var lastAppliedContentHeight: CGFloat?
+  private var lastAppliedPreventExpansion: Bool?
+  private var lastAppliedAvailableHeight: CGFloat?
+  private var lastAppliedBottomInset: CGFloat?
+
   func updateContentSize(contentHeight: CGFloat, preventExpansion: Bool) {
+    /*
+     * Reconfiguring the detents re-lays out the sheet even when nothing
+     * changed, and the frame churn feeds back into the content measurement
+     * (e.g. safe-area padding in RN scroll views), so an unlucky content size
+     * loops forever at 100% CPU. Skip updates that don't change anything.
+     * The detents also depend on the presentation geometry, so a resize or
+     * rotation must never be skipped.
+     */
+    let availableHeight = self.availablePresentationHeight
+    let bottomInset = self.presentationSafeAreaInsets.bottom
+    if let lastHeight = self.lastAppliedContentHeight,
+       let lastPreventExpansion = self.lastAppliedPreventExpansion,
+       let lastAvailable = self.lastAppliedAvailableHeight,
+       let lastInset = self.lastAppliedBottomInset,
+       abs(contentHeight - lastHeight) < 0.5,
+       preventExpansion == lastPreventExpansion,
+       abs(availableHeight - lastAvailable) < 0.5,
+       abs(bottomInset - lastInset) < 0.5 {
+      return
+    }
+    self.lastAppliedContentHeight = contentHeight
+    self.lastAppliedPreventExpansion = preventExpansion
+    self.lastAppliedAvailableHeight = availableHeight
+    self.lastAppliedBottomInset = bottomInset
+
     self.contentHeight = contentHeight
     self.preventExpansion = preventExpansion
 

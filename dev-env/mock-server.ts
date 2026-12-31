@@ -516,11 +516,10 @@ createHTTPServer(async (req, res) => {
             createdAt: new Date().toISOString(),
           },
         )
-
-        // flush caches
-        await server.mocker.testNet.processAll()
       }
     }
+    // Index everything in the appview before tests start hitting it.
+    await server.mocker.testNet.processAll()
     console.log('Ready')
     return res
       .writeHead(200, {
